@@ -3,119 +3,96 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>كادر — بوستات راب جاهزة من صورة و كلمة</title>
-<meta name="description" content="أداة تحوّل صورة الفنان و الكوت لبوست جاهز بمقاس 1080. كل المعالجة على جهازك، مفيش رفع صور.">
+<title>كادر — بوستات راب</title>
+<meta name="description" content="أداة تحوّل صورة الفنان و الكوت لبوست جاهز بمقاس ١٠٨٠. كل المعالجة على جهازك.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@200..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@200;300;400;500;600;700&family=Noto+Kufi+Arabic:wght@300..800&family=Readex+Pro:wght@200..700&family=Rubik:wght@300..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header class="bar">
+<header class="top">
   <a class="brand" href="./">
-    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/></svg>
-    <span class="brand-name">كادر</span>
-    <span class="brand-sub">بوستات راب</span>
+    <span class="mark" aria-hidden="true"></span>
+    <span class="brand-txt"><b>كادر</b><i>بوستات راب</i></span>
   </a>
 
-  <div class="bar-actions">
-    <div class="seg" id="formatSeg" role="group" aria-label="مقاس البوست">
+  <div class="top-actions">
+    <div class="seg" id="formatSeg" role="group" aria-label="المقاس">
       <button type="button" data-format="square" class="on">١:١</button>
       <button type="button" data-format="portrait">٤:٥</button>
     </div>
-    <button type="button" class="btn" id="randomBtn">قالب تاني</button>
-    <button type="button" class="btn primary" id="downloadBtn">تحميل</button>
+    <button type="button" class="btn ghost" id="resetBtn">تصفير</button>
+    <button type="button" class="btn solid" id="downloadBtn">تحميل</button>
   </div>
 </header>
 
-<main class="app">
+<main class="shell">
 
   <aside class="panel">
 
-    <section class="group">
-      <h2>القالب</h2>
+    <section class="sec">
+      <div class="sec-head"><h2>القالب</h2><span class="sec-note" id="tplCount"></span></div>
       <div class="tpl-grid" id="tplGrid"></div>
     </section>
 
-    <section class="group">
-      <h2>الصورة</h2>
-      <label class="drop" id="drop">
+    <section class="sec">
+      <div class="sec-head"><h2>الصورة</h2></div>
+      <button type="button" class="drop" id="drop">
         <input type="file" id="fileInput" accept="image/*" hidden>
         <span class="drop-t">ارفع صورة الفنان</span>
         <span class="drop-s">JPG أو PNG — الصورة بتفضل على جهازك</span>
-      </label>
+      </button>
 
       <div class="sliders">
-        <label class="ctl"><span>تكبير</span><input type="range" id="zoom" min="100" max="240" value="100"></label>
+        <label class="ctl"><span>تكبير</span><input type="range" id="zoom" min="100" max="220" value="100"></label>
         <label class="ctl"><span>أفقي</span><input type="range" id="posX" min="0" max="100" value="50"></label>
         <label class="ctl"><span>رأسي</span><input type="range" id="posY" min="0" max="100" value="50"></label>
       </div>
 
-      <label class="field">
-        <span>معالجة الصورة</span>
-        <select id="filter">
-          <option value="none">زي ما هي</option>
-          <option value="bw">أبيض و أسود</option>
-          <option value="contrast">تباين عالي</option>
-          <option value="warm">دافي</option>
-          <option value="cool">بارد</option>
-          <option value="fade">باهت</option>
-        </select>
-      </label>
-      <p class="hint">اسحب الصورة نفسها على المعاينة عشان تظبط مكان الوش.</p>
+      <div class="seg wide" id="treatSeg" role="group" aria-label="معالجة الصورة"></div>
     </section>
 
-    <section class="group">
-      <h2>النص</h2>
+    <section class="sec">
+      <div class="sec-head"><h2>النص</h2></div>
       <label class="field">
-        <span>سطر صغير فوق</span>
-        <input type="text" id="kicker" value="حصري" maxlength="40">
+        <span>سطر صغير فوق الكوت</span>
+        <input type="text" id="kicker" maxlength="40" placeholder="اختياري">
       </label>
       <label class="field">
         <span>الكوت</span>
-        <textarea id="headline" rows="3" maxlength="220">مش كل اللي بيلمع دهب، و مش كل اللي واقف على المسرح بيستاهل يقف</textarea>
+        <textarea id="quote" rows="3" maxlength="220"></textarea>
       </label>
       <label class="field">
         <span>اسم الفنان</span>
-        <input type="text" id="name" value="ليجي" maxlength="34">
+        <input type="text" id="name" maxlength="34">
       </label>
       <label class="field">
-        <span>سطر صغير تحت</span>
-        <input type="text" id="footer" value="@scene.masry" maxlength="40">
-      </label>
-      <label class="field">
-        <span>الخط</span>
-        <select id="font">
-          <option value="">خط القالب</option>
-          <option value="Alexandria">Alexandria</option>
-          <option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option>
-          <option value="Readex Pro">Readex Pro</option>
-          <option value="Noto Kufi Arabic">Noto Kufi Arabic</option>
-          <option value="Rubik">Rubik</option>
-        </select>
+        <span>الحساب</span>
+        <input type="text" id="handle" maxlength="40">
       </label>
     </section>
 
-    <section class="group">
-      <h2>اللون</h2>
-      <div class="swatches" id="swatches"></div>
+    <section class="sec">
+      <div class="sec-head"><h2>اللون</h2></div>
+      <div class="pal-row" id="palRow"></div>
     </section>
 
   </aside>
 
   <section class="stage">
-    <div class="canvas-wrap" id="canvasWrap">
+    <div class="canvas-box">
       <canvas id="preview" aria-label="معاينة البوست"></canvas>
-      <div class="stage-loading" id="stageLoading">بنجهّز الخطوط…</div>
+      <div class="loading" id="loading">بنجهّز الخطوط…</div>
     </div>
     <div class="stage-foot">
-      <span id="metaLabel">١٠٨٠ × ١٠٨٠</span>
-      <span class="sep">/</span>
-      <span id="tplLabel">إديتوريال</span>
-      <span class="spacer"></span>
-      <span class="note">الصور مش بتطلع من جهازك</span>
+      <span id="sizeLabel">١٠٨٠ × ١٠٨٠</span>
+      <span class="sep">·</span>
+      <span id="tplLabel">غلاف</span>
+      <span class="grow"></span>
+      <span class="muted">الصور مش بتطلع من جهازك</span>
     </div>
   </section>
 

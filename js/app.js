@@ -5,65 +5,47 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  var FORMATS = { square: { w: 1080, h: 1080, label: '١٠٨٠ × ١٠٨٠' }, portrait: { w: 1080, h: 1350, label: '١٠٨٠ × ١٣٥٠' } };
+  var FORMATS = {
+    square: { w: 1080, h: 1080, label: '١٠٨٠ × ١٠٨٠' },
+    portrait: { w: 1080, h: 1350, label: '١٠٨٠ × ١٣٥٠' }
+  };
+
+  var DEFAULTS = {
+    format: 'square', template: 'cover', palette: 'paper',
+    text: { kicker: '', quote: 'مفيش حد بيوصل و هو قاعد مستني', name: 'اسم الفنان', handle: '@حسابك' }
+  };
 
   var state = {
-    format: 'square',
-    template: 'editorial',
-    theme: 'ember',
-    photo: { img: null, zoom: 1, px: 0.5, py: 0.5, filter: 'none' },
-    text: { kicker: 'حصري', headline: 'مش كل اللي بيلمع دهب، و مش كل اللي واقف على المسرح بيستاهل يقف', name: 'ليجي', footer: '@scene.masry' },
-    font: ''
+    format: DEFAULTS.format,
+    template: DEFAULTS.template,
+    palette: DEFAULTS.palette,
+    photo: { img: null, zoom: 1, px: 0.5, py: 0.5, treat: 'natural' },
+    text: { kicker: DEFAULTS.text.kicker, quote: DEFAULTS.text.quote, name: DEFAULTS.text.name, handle: DEFAULTS.text.handle }
   };
 
   var preview = $('#preview'), pctx = preview.getContext('2d');
   var toastEl = $('#toast'), toastTimer;
 
-  function theme() {
-    for (var i = 0; i < K.THEMES.length; i++) if (K.THEMES[i].id === state.theme) return K.THEMES[i];
-    return K.THEMES[0];
+  function palette() {
+    for (var i = 0; i < K.PALETTES.length; i++) if (K.PALETTES[i].id === state.palette) return K.PALETTES[i];
+    return K.PALETTES[0];
   }
   function tpl() {
     for (var i = 0; i < TPL.length; i++) if (TPL[i].id === state.template) return TPL[i];
     return TPL[0];
   }
-  function dims() { var f = FORMATS[state.format]; return { w: f.w, h: f.h, W: f.w, H: f.h }; }
+  function dims() { var f = FORMATS[state.format]; return { w: f.w, h: f.h }; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
-  function drawState() {
-    return {
-      photo: state.photo,
-      fam: { display: state.font || K.FAM.display, text: state.font || K.FAM.text },
-      text: {
-        kicker: state.text.kicker.trim(),
-        headline: state.text.headline.trim() || ' ',
-        name: state.text.name.trim() || ' ',
-        footer: state.text.footer.trim()
-      }
-    };
-  }
-
-  function paint(ctx, W, H, forThumb) {
-    var t = theme(), s = drawState(), tp = tpl();
+  function paint(ctx, W, H) {
+    var t = tpl(), p = palette();
     ctx.save();
     ctx.clearRect(0, 0, W, H);
     ctx.direction = 'rtl';
-    tp.draw(ctx, W, H, s, t);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    t.draw(ctx, W, H, { photo: state.photo, text: state.text }, p);
     ctx.restore();
-
-    if (!state.photo.img) {
-      var light = tp.tone === 'light';
-      ctx.save();
-      ctx.globalAlpha = forThumb ? 0.7 : 1;
-      ctx.fillStyle = light ? 'rgba(0,0,0,.04)' : 'rgba(0,0,0,.45)';
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = light ? t.ink : '#fff';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = K.fontStr(W * 0.026, 500, K.FAM.text);
-      ctx.fillText('ارفع صورة الفنان', W / 2, H / 2);
-      ctx.restore();
-    }
   }
 
   var raf = null;
@@ -73,13 +55,13 @@
       raf = null;
       var d = dims();
       if (preview.width !== d.w || preview.height !== d.h) { preview.width = d.w; preview.height = d.h; }
-      paint(pctx, d.w, d.h, false);
-      $('#metaLabel').textContent = FORMATS[state.format].label;
+      paint(pctx, d.w, d.h);
+      $('#sizeLabel').textContent = FORMATS[state.format].label;
       $('#tplLabel').textContent = tpl().name;
     });
   }
 
-  /* ---------------- templates grid ---------------- */
+  /* ---------------- template grid ---------------- */
   var thumbTimer = null;
   function buildGrid() {
     var grid = $('#tplGrid');
@@ -90,8 +72,8 @@
       b.className = 'tpl' + (t.id === state.template ? ' on' : '');
       b.dataset.id = t.id;
       var c = document.createElement('canvas');
-      c.width = 260;
-      c.height = state.format === 'square' ? 260 : 325;
+      c.width = 300;
+      c.height = Math.round(300 * dims().h / dims().w);
       var sp = document.createElement('span');
       sp.textContent = t.name;
       b.appendChild(c);
@@ -103,45 +85,68 @@
       });
       grid.appendChild(b);
     });
+    $('#tplCount').textContent = TPL.length + ' قوالب';
     thumbs();
   }
 
   function thumbs() {
     clearTimeout(thumbTimer);
     thumbTimer = setTimeout(function () {
+      var p = palette(), prev = state.template;
       $$('.tpl').forEach(function (b) {
         var c = b.querySelector('canvas'), ctx = c.getContext('2d');
-        var prev = state.template;
         state.template = b.dataset.id;
-        paint(ctx, c.width, c.height, true);
-        state.template = prev;
+        ctx.save();
+        ctx.clearRect(0, 0, c.width, c.height);
+        ctx.direction = 'rtl';
+        tpl().draw(ctx, c.width, c.height, { photo: state.photo, text: state.text }, p);
+        ctx.restore();
       });
-    }, 60);
+      state.template = prev;
+    }, 40);
   }
 
-  /* ---------------- swatches ---------------- */
-  function buildSwatches() {
-    var box = $('#swatches');
-    box.innerHTML = '';
-    K.THEMES.forEach(function (t) {
-      var w = document.createElement('div');
-      w.className = 'sw-wrap';
+  /* ---------------- palettes ---------------- */
+  function buildPalettes() {
+    var row = $('#palRow');
+    row.innerHTML = '';
+    K.PALETTES.forEach(function (p) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'sw' + (t.id === state.theme ? ' on' : '');
-      b.dataset.id = t.id;
-      b.title = t.name;
-      b.innerHTML = '<i style="background:' + t.ink + '"></i><i class="b" style="background:' + t.accent + '"></i>';
+      b.className = 'pal' + (p.id === state.palette ? ' on' : '');
+      b.dataset.id = p.id;
+      var i = document.createElement('i');
+      i.style.background = p.bg;
+      var dot = document.createElement('i');
+      dot.style.cssText = 'width:10px;height:10px;border:0;background:' + p.accent + ';margin-inline-start:-14px';
+      var s = document.createElement('span');
+      s.textContent = p.name;
+      b.appendChild(i); b.appendChild(dot); b.appendChild(s);
       b.addEventListener('click', function () {
-        state.theme = t.id;
-        $$('.sw').forEach(function (x) { x.classList.toggle('on', x.dataset.id === t.id); });
+        state.palette = p.id;
+        $$('.pal').forEach(function (x) { x.classList.toggle('on', x.dataset.id === p.id); });
         render(); thumbs(); save();
       });
-      var nm = document.createElement('span');
-      nm.className = 'sw-name';
-      nm.textContent = t.name;
-      w.appendChild(b); w.appendChild(nm);
-      box.appendChild(w);
+      row.appendChild(b);
+    });
+  }
+
+  /* ---------------- treatments ---------------- */
+  function buildTreats() {
+    var seg = $('#treatSeg');
+    seg.innerHTML = '';
+    K.TREATS.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.treat = t.id;
+      b.className = state.photo.treat === t.id ? 'on' : '';
+      b.textContent = t.name;
+      b.addEventListener('click', function () {
+        state.photo.treat = t.id;
+        $$('#treatSeg button').forEach(function (x) { x.classList.toggle('on', x.dataset.treat === t.id); });
+        render(); thumbs(); save();
+      });
+      seg.appendChild(b);
     });
   }
 
@@ -150,8 +155,7 @@
     state.photo.img = img;
     state.photo.zoom = 1;
     state.photo.px = 0.5;
-    /* صور البورتريه الطويلة: ابدأ من ناحية الوش مش الوسط */
-    state.photo.py = img.height / img.width > 1.15 ? 0.3 : 0.5;
+    state.photo.py = img.height / img.width > 1.1 ? 0.34 : 0.5;
     $('#zoom').value = 100;
     $('#posX').value = 50;
     $('#posY').value = Math.round(state.photo.py * 100);
@@ -162,7 +166,7 @@
     if (!file || !/^image\//.test(file.type)) { toast('اختار صورة'); return; }
     var url = URL.createObjectURL(file);
     var img = new Image();
-    img.onload = function () { applyImage(img); toast('الصورة اتظبطت'); URL.revokeObjectURL(url); };
+    img.onload = function () { applyImage(img); URL.revokeObjectURL(url); };
     img.onerror = function () { toast('الصورة مش بتتفتح'); URL.revokeObjectURL(url); };
     img.src = url;
   }
@@ -198,7 +202,7 @@
     }
   });
 
-  /* drag on the canvas */
+  /* drag the photo inside the frame */
   var drag = null;
   preview.addEventListener('pointerdown', function (e) {
     if (!state.photo.img) return;
@@ -235,25 +239,28 @@
   $('#zoom').addEventListener('input', function (e) { state.photo.zoom = e.target.value / 100; render(); });
   $('#posX').addEventListener('input', function (e) { state.photo.px = e.target.value / 100; render(); });
   $('#posY').addEventListener('input', function (e) { state.photo.py = e.target.value / 100; render(); });
-  $('#filter').addEventListener('change', function (e) { state.photo.filter = e.target.value; render(); thumbs(); save(); });
 
-  ['kicker', 'headline', 'name', 'footer'].forEach(function (k) {
-    $('#' + k).addEventListener('input', function (e) {
-      state.text[k] = e.target.value;
+  [['kicker', 'kicker'], ['quote', 'quote'], ['name', 'name'], ['handle', 'handle']].forEach(function (pair) {
+    $('#' + pair[0]).addEventListener('input', function (e) {
+      state.text[pair[1]] = e.target.value;
       render(); thumbs(); save();
     });
   });
 
-  $('#font').addEventListener('change', function (e) { state.font = e.target.value; render(); thumbs(); save(); });
-
-  $('#randomBtn').addEventListener('click', function () {
-    var others = TPL.filter(function (t) { return t.id !== state.template; });
-    state.template = others[Math.floor(Math.random() * others.length)].id;
-    var themes = K.THEMES.filter(function (t) { return t.id !== state.theme; });
-    state.theme = themes[Math.floor(Math.random() * themes.length)].id;
-    $$('.tpl').forEach(function (x) { x.classList.toggle('on', x.dataset.id === state.template); });
-    $$('.sw').forEach(function (x) { x.classList.toggle('on', x.dataset.id === state.theme); });
-    render(); thumbs(); save();
+  $('#resetBtn').addEventListener('click', function () {
+    state.format = DEFAULTS.format;
+    state.template = DEFAULTS.template;
+    state.palette = DEFAULTS.palette;
+    state.photo = { img: null, zoom: 1, px: 0.5, py: 0.5, treat: 'natural' };
+    state.text = { kicker: DEFAULTS.text.kicker, quote: DEFAULTS.text.quote, name: DEFAULTS.text.name, handle: DEFAULTS.text.handle };
+    $('#fileInput').value = '';
+    $('#zoom').value = 100; $('#posX').value = 50; $('#posY').value = 50;
+    $$('#formatSeg button').forEach(function (x) { x.classList.toggle('on', x.dataset.format === state.format); });
+    $$('.pal').forEach(function (x) { x.classList.toggle('on', x.dataset.id === state.palette); });
+    $$('#treatSeg button').forEach(function (x) { x.classList.toggle('on', x.dataset.treat === state.photo.treat); });
+    syncInputs();
+    buildGrid(); render(); save();
+    toast('اتصفّر');
   });
 
   /* ---------------- download ---------------- */
@@ -265,7 +272,7 @@
     var d = dims();
     var c = document.createElement('canvas');
     c.width = d.w; c.height = d.h;
-    paint(c.getContext('2d'), d.w, d.h, false);
+    paint(c.getContext('2d'), d.w, d.h);
     c.toBlob(function (blob) {
       if (!blob) { toast('حصلت مشكلة في التحميل'); return; }
       var a = document.createElement('a');
@@ -287,12 +294,12 @@
   }
 
   /* ---------------- persistence ---------------- */
-  var KEY = 'kader.state.v2';
+  var KEY = 'kader.state.v3';
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify({
-        format: state.format, template: state.template, theme: state.theme,
-        text: state.text, font: state.font
+        format: state.format, template: state.template, palette: state.palette,
+        text: state.text, treat: state.photo.treat
       }));
     } catch (e) {}
   }
@@ -303,32 +310,31 @@
       var s = JSON.parse(raw);
       if (s.format && FORMATS[s.format]) state.format = s.format;
       if (s.template && TPL.some(function (t) { return t.id === s.template; })) state.template = s.template;
-      if (s.theme && K.THEMES.some(function (t) { return t.id === s.theme; })) state.theme = s.theme;
+      if (s.palette && K.PALETTES.some(function (p) { return p.id === s.palette; })) state.palette = s.palette;
+      if (s.treat && K.TREATS.some(function (t) { return t.id === s.treat; })) state.photo.treat = s.treat;
       if (s.text) Object.keys(state.text).forEach(function (k) { if (typeof s.text[k] === 'string') state.text[k] = s.text[k]; });
-      if (typeof s.font === 'string') state.font = s.font;
     } catch (e) {}
   }
 
   function syncInputs() {
-    $$('#formatSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.format === state.format); });
-    ['kicker', 'headline', 'name', 'footer'].forEach(function (k) { $('#' + k).value = state.text[k]; });
-    $('#font').value = state.font;
-    $('#filter').value = state.photo.filter;
+    ['kicker', 'quote', 'name', 'handle'].forEach(function (k) { $('#' + k).value = state.text[k]; });
   }
 
   /* ---------------- boot ---------------- */
   load();
   syncInputs();
   buildGrid();
-  buildSwatches();
+  buildPalettes();
+  buildTreats();
+  $$('#formatSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.format === state.format); });
   render();
 
   K.loadFonts().then(function () {
-    $('#stageLoading').classList.add('hide');
+    $('#loading').classList.add('hide');
     render(); thumbs();
     window.__kaderReady = true;
   }).catch(function () {
-    $('#stageLoading').classList.add('hide');
+    $('#loading').classList.add('hide');
     render(); thumbs();
     window.__kaderReady = true;
   });
@@ -341,13 +347,13 @@
     download: download,
     render: render,
     template: function (id) { state.template = id; render(); },
-    theme: function (id) { state.theme = id; render(); },
-    text: function (o) { Object.assign(state.text, o); syncInputs(); render(); },
+    palette: function (id) { state.palette = id; render(); },
+    text: function (o) { Object.keys(o).forEach(function (k) { state.text[k] = o[k]; }); syncInputs(); render(); },
     full: function () {
       var d = dims();
       var c = document.createElement('canvas');
       c.width = d.w; c.height = d.h;
-      paint(c.getContext('2d'), d.w, d.h, false);
+      paint(c.getContext('2d'), d.w, d.h);
       return c.toDataURL('image/png');
     }
   };
