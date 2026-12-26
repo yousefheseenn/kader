@@ -150,7 +150,7 @@ window.KD_TEMPLATES = (function () {
       }
       var q = fitH(ctx, s.text.quote, { maxW: W - 2 * m, maxLines: 4, max: W * 0.090, min: W * 0.034, weight: 700, lh: 1.34 },
         zoneBottom - zoneTop);
-      var top = zoneBottom - q.height;
+      var top = zoneTop;
       K.drawBlock(ctx, q, W - m, top, 'right', p.ink);
       credit(ctx, s, p, { right: W - m, left: m, y: creditY, nameSize: nameSize, smallSize: smallSize });
     }
