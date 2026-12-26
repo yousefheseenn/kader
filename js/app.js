@@ -1,4 +1,4 @@
-/* كادر — app: state, UI, render, download */
+/* كادر — app: state, ui, render, download */
 (function () {
   'use strict';
   var K = window.KD, TPL = window.KD_TEMPLATES;
@@ -10,12 +10,10 @@
   var state = {
     format: 'square',
     template: 'editorial',
-    theme: 'fire',
+    theme: 'ember',
     photo: { img: null, zoom: 1, px: 0.5, py: 0.5, filter: 'none' },
-    text: { kicker: 'حصري', headline: 'مش كل اللي بيلمع دهب', name: 'ليجي', footer: '@scene.masry' },
-    font: '',
-    grain: true,
-    frame: true
+    text: { kicker: 'حصري', headline: 'مش كل اللي بيلمع دهب، و مش كل اللي واقف على المسرح بيستاهل يقف', name: 'ليجي', footer: '@scene.masry' },
+    font: ''
   };
 
   var preview = $('#preview'), pctx = preview.getContext('2d');
@@ -32,10 +30,10 @@
   function dims() { var f = FORMATS[state.format]; return { w: f.w, h: f.h, W: f.w, H: f.h }; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
-  /* text override applied to every template through a shallow state copy */
   function drawState() {
-    var s = {
+    return {
       photo: state.photo,
+      fam: { display: state.font || K.FAM.display, text: state.font || K.FAM.text },
       text: {
         kicker: state.text.kicker.trim(),
         headline: state.text.headline.trim() || ' ',
@@ -43,37 +41,27 @@
         footer: state.text.footer.trim()
       }
     };
-    return s;
-  }
-
-  function frame(ctx, W, H, t) {
-    var inset = Math.round(W * 0.03);
-    ctx.strokeStyle = 'rgba(255,255,255,.34)';
-    ctx.lineWidth = Math.max(1, W * 0.0014);
-    ctx.strokeRect(inset, inset, W - inset * 2, H - inset * 2);
   }
 
   function paint(ctx, W, H, forThumb) {
-    var t = theme(), s = drawState();
-    ctx.clearRect(0, 0, W, H);
+    var t = theme(), s = drawState(), tp = tpl();
     ctx.save();
+    ctx.clearRect(0, 0, W, H);
     ctx.direction = 'rtl';
-    tpl().draw(ctx, W, H, s, t);
-    if (state.grain) K.grain(ctx, W, H, forThumb ? 0.06 : 0.05);
-    if (state.frame) frame(ctx, W, H, t);
+    tp.draw(ctx, W, H, s, t);
     ctx.restore();
 
     if (!state.photo.img) {
+      var light = tp.tone === 'light';
       ctx.save();
-      ctx.fillStyle = 'rgba(0,0,0,.55)';
+      ctx.globalAlpha = forThumb ? 0.7 : 1;
+      ctx.fillStyle = light ? 'rgba(0,0,0,.04)' : 'rgba(0,0,0,.45)';
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#fff';
+      ctx.fillStyle = light ? t.ink : '#fff';
       ctx.textAlign = 'center';
-      ctx.font = K.font(W * 0.036, 800, 'Cairo');
-      ctx.fillText('ارفع صورة الفنان', W / 2, H / 2 - W * 0.01);
-      ctx.fillStyle = 'rgba(255,255,255,.65)';
-      ctx.font = K.font(W * 0.022, 600, 'Cairo');
-      ctx.fillText('من تاب الصورة في الجنب', W / 2, H / 2 + W * 0.04);
+      ctx.textBaseline = 'middle';
+      ctx.font = K.fontStr(W * 0.026, 500, K.FAM.text);
+      ctx.fillText('ارفع صورة الفنان', W / 2, H / 2);
       ctx.restore();
     }
   }
@@ -102,7 +90,8 @@
       b.className = 'tpl' + (t.id === state.template ? ' on' : '');
       b.dataset.id = t.id;
       var c = document.createElement('canvas');
-      c.width = 240; c.height = state.format === 'square' ? 240 : 300;
+      c.width = 260;
+      c.height = state.format === 'square' ? 260 : 325;
       var sp = document.createElement('span');
       sp.textContent = t.name;
       b.appendChild(c);
@@ -122,12 +111,12 @@
     thumbTimer = setTimeout(function () {
       $$('.tpl').forEach(function (b) {
         var c = b.querySelector('canvas'), ctx = c.getContext('2d');
-        var prevTpl = state.template;
+        var prev = state.template;
         state.template = b.dataset.id;
         paint(ctx, c.width, c.height, true);
-        state.template = prevTpl;
+        state.template = prev;
       });
-    }, 90);
+    }, 60);
   }
 
   /* ---------------- swatches ---------------- */
@@ -157,20 +146,35 @@
   }
 
   /* ---------------- photo ---------------- */
+  function applyImage(img) {
+    state.photo.img = img;
+    state.photo.zoom = 1;
+    state.photo.px = 0.5;
+    /* صور البورتريه الطويلة: ابدأ من ناحية الوش مش الوسط */
+    state.photo.py = img.height / img.width > 1.15 ? 0.3 : 0.5;
+    $('#zoom').value = 100;
+    $('#posX').value = 50;
+    $('#posY').value = Math.round(state.photo.py * 100);
+    render(); thumbs();
+  }
+
   function setImage(file) {
     if (!file || !/^image\//.test(file.type)) { toast('اختار صورة'); return; }
     var url = URL.createObjectURL(file);
     var img = new Image();
-    img.onload = function () {
-      state.photo.img = img;
-      state.photo.zoom = 1; state.photo.px = 0.5; state.photo.py = 0.5;
-      $('#zoom').value = 100; $('#posX').value = 50; $('#posY').value = 50;
-      render(); thumbs();
-      toast('الصورة اتظبطت');
-      URL.revokeObjectURL(url);
-    };
+    img.onload = function () { applyImage(img); toast('الصورة اتظبطت'); URL.revokeObjectURL(url); };
     img.onerror = function () { toast('الصورة مش بتتفتح'); URL.revokeObjectURL(url); };
     img.src = url;
+  }
+
+  function setImageURL(url) {
+    return new Promise(function (res, rej) {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () { applyImage(img); res(img); };
+      img.onerror = rej;
+      img.src = url;
+    });
   }
 
   $('#drop').addEventListener('click', function () { $('#fileInput').click(); });
@@ -181,9 +185,7 @@
   ['dragleave', 'drop'].forEach(function (ev) {
     $('#drop').addEventListener(ev, function (e) { e.preventDefault(); $('#drop').classList.remove('hot'); });
   });
-  $('#drop').addEventListener('drop', function (e) {
-    if (e.dataTransfer.files[0]) setImage(e.dataTransfer.files[0]);
-  });
+  $('#drop').addEventListener('drop', function (e) { if (e.dataTransfer.files[0]) setImage(e.dataTransfer.files[0]); });
   window.addEventListener('dragover', function (e) { e.preventDefault(); });
   window.addEventListener('drop', function (e) {
     e.preventDefault();
@@ -192,10 +194,7 @@
   window.addEventListener('paste', function (e) {
     var items = (e.clipboardData || {}).items || [];
     for (var i = 0; i < items.length; i++) {
-      if (items[i].type && items[i].type.indexOf('image') === 0) {
-        setImage(items[i].getAsFile());
-        return;
-      }
+      if (items[i].type && items[i].type.indexOf('image') === 0) { setImage(items[i].getAsFile()); return; }
     }
   });
 
@@ -211,7 +210,7 @@
     if (!drag) return;
     var d = dims(), r = preview.getBoundingClientRect();
     var scale = d.w / r.width;
-    var c = K.cover(state.photo.img, d.w, d.h, state.photo);
+    var c = K.coverRect(state.photo.img, { x: 0, y: 0, w: d.w, h: d.h }, state.photo);
     var ex = c.w - d.w, ey = c.h - d.h;
     var dx = (e.clientX - drag.x) * scale, dy = (e.clientY - drag.y) * scale;
     if (ex > 1) state.photo.px = clamp(drag.px - dx / ex, 0, 1);
@@ -245,15 +244,7 @@
     });
   });
 
-  $('#font').addEventListener('change', function (e) {
-    state.font = e.target.value;
-    /* font override is applied by rewriting template families for this session */
-    applyFontOverride();
-    render(); thumbs(); save();
-  });
-
-  $('#grain').addEventListener('change', function (e) { state.grain = e.target.checked; render(); save(); });
-  $('#frame').addEventListener('change', function (e) { state.frame = e.target.checked; render(); save(); });
+  $('#font').addEventListener('change', function (e) { state.font = e.target.value; render(); thumbs(); save(); });
 
   $('#randomBtn').addEventListener('click', function () {
     var others = TPL.filter(function (t) { return t.id !== state.template; });
@@ -264,22 +255,6 @@
     $$('.sw').forEach(function (x) { x.classList.toggle('on', x.dataset.id === state.theme); });
     render(); thumbs(); save();
   });
-
-  /* tabs */
-  $$('.tabs button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      $$('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      $$('.pane').forEach(function (p) { p.classList.toggle('on', p.dataset.pane === b.dataset.tab); });
-    });
-  });
-
-  /* font override: every template reads its family from K.FONTS at draw time */
-  var FONTS_BASE = Object.assign({}, K.FONTS);
-  function applyFontOverride() {
-    Object.keys(FONTS_BASE).forEach(function (k) {
-      K.FONTS[k] = state.font || FONTS_BASE[k];
-    });
-  }
 
   /* ---------------- download ---------------- */
   function fileName() {
@@ -299,7 +274,7 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-      toast('اتحمّل: ' + fileName());
+      toast('اتحمّل');
     }, 'image/png');
   }
   $('#downloadBtn').addEventListener('click', download);
@@ -308,16 +283,16 @@
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2400);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
   }
 
   /* ---------------- persistence ---------------- */
-  var KEY = 'kader.state.v1';
+  var KEY = 'kader.state.v2';
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify({
         format: state.format, template: state.template, theme: state.theme,
-        text: state.text, font: state.font, grain: state.grain, frame: state.frame
+        text: state.text, font: state.font
       }));
     } catch (e) {}
   }
@@ -327,12 +302,10 @@
       if (!raw) return;
       var s = JSON.parse(raw);
       if (s.format && FORMATS[s.format]) state.format = s.format;
-      if (s.template) state.template = s.template;
-      if (s.theme) state.theme = s.theme;
+      if (s.template && TPL.some(function (t) { return t.id === s.template; })) state.template = s.template;
+      if (s.theme && K.THEMES.some(function (t) { return t.id === s.theme; })) state.theme = s.theme;
       if (s.text) Object.keys(state.text).forEach(function (k) { if (typeof s.text[k] === 'string') state.text[k] = s.text[k]; });
       if (typeof s.font === 'string') state.font = s.font;
-      if (typeof s.grain === 'boolean') state.grain = s.grain;
-      if (typeof s.frame === 'boolean') state.frame = s.frame;
     } catch (e) {}
   }
 
@@ -340,8 +313,6 @@
     $$('#formatSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.format === state.format); });
     ['kicker', 'headline', 'name', 'footer'].forEach(function (k) { $('#' + k).value = state.text[k]; });
     $('#font').value = state.font;
-    $('#grain').checked = state.grain;
-    $('#frame').checked = state.frame;
     $('#filter').value = state.photo.filter;
   }
 
@@ -350,25 +321,23 @@
   syncInputs();
   buildGrid();
   buildSwatches();
-  if (state.font) applyFontOverride();
   render();
 
   K.loadFonts().then(function () {
     $('#stageLoading').classList.add('hide');
-    applyFontOverride();
-    render();
-    thumbs();
+    render(); thumbs();
     window.__kaderReady = true;
   }).catch(function () {
     $('#stageLoading').classList.add('hide');
-    render();
+    render(); thumbs();
     window.__kaderReady = true;
   });
 
-  /* expose a small hook for automated checks */
+  /* hook for automated checks */
   window.KADER = {
     state: state,
     setImage: setImage,
+    setImageURL: setImageURL,
     download: download,
     render: render,
     template: function (id) { state.template = id; render(); },
