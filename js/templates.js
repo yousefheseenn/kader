@@ -16,13 +16,45 @@ window.KD_TEMPLATES = (function () {
     return q;
   }
 
-  function credit(ctx, s, p, o) {
+  /* name on the right, handle on the left, on one line; the handle gives way
+     first so a long pair never collides */
+  function creditRow(ctx, s, p, o) {
+    var nameSize = o.nameSize, smallSize = o.smallSize;
+    var gap = o.gap || Math.round(o.width * 0.055);
+    var nw = 0, hw = 0;
     if (s.text.name) {
-      K.label(ctx, s.text.name, o.right, o.y, { size: o.nameSize, weight: 600, family: FAM.display, color: o.color || p.ink, align: 'right' });
+      ctx.save(); ctx.font = K.fontStr(nameSize, 600, FAM.display);
+      nw = ctx.measureText(s.text.name).width; ctx.restore();
     }
     if (s.text.handle) {
-      K.label(ctx, s.text.handle, o.left, o.y, { size: o.smallSize, weight: 400, color: o.sub || p.sub, align: 'left' });
+      ctx.save(); ctx.font = K.fontStr(smallSize, 400, FAM.text);
+      hw = ctx.measureText(s.text.handle).width; ctx.restore();
     }
+    var room = o.width - nw - gap;
+    var handle = s.text.handle;
+    if (handle && hw > room) {
+      if (room < smallSize * 3.2) handle = '';
+      else {
+        ctx.save(); ctx.font = K.fontStr(smallSize, 400, FAM.text);
+        while (handle.length > 1 && ctx.measureText(handle + '…').width > room) handle = handle.slice(0, -1);
+        ctx.restore();
+        handle += '…';
+      }
+    }
+    if (s.text.name) {
+      K.label(ctx, s.text.name, o.right, o.y, { size: nameSize, weight: 600, family: FAM.display, color: o.color, align: 'right' });
+    }
+    if (handle) {
+      K.label(ctx, handle, o.left, o.y, { size: smallSize, weight: 400, color: o.sub, align: 'left' });
+    }
+  }
+
+  function credit(ctx, s, p, o) {
+    creditRow(ctx, s, p, {
+      right: o.right, left: o.left, y: o.y,
+      nameSize: o.nameSize, smallSize: o.smallSize, width: o.right - o.left,
+      color: o.color || p.ink, sub: o.sub || p.sub
+    });
   }
 
   /* ---------- news: headline + short details in one zone ----------
@@ -310,6 +342,262 @@ window.KD_TEMPLATES = (function () {
       }
     }
   });
+
+  /* ============================================================
+     the six canva-matched layouts (07–12)
+     ============================================================ */
+
+  /* 7 — كارت: صورة كاملة، كارت ورقي في النص فيه الكوت و الاسم */
+  T.push({
+    id: 'card', name: 'كارت', format: 'square', tone: 'dark',
+    canva: 'https://www.canva.com/design/DAHe2B3nr4o/_-8rbA-scd0bGNBUACuG9Q/edit',
+    draw: function (ctx, W, H, s, p) {
+      if (s.photo.img) K.drawPhoto(ctx, s.photo.img, { x: 0, y: 0, w: W, h: H }, s.photo, s.photo.treat);
+      else { ctx.fillStyle = '#1B1B1C'; ctx.fillRect(0, 0, W, H); }
+      ctx.fillStyle = 'rgba(0,0,0,.30)';
+      ctx.fillRect(0, 0, W, H);
+
+      var pad = Math.round(W * 0.064);
+      var cardW = Math.round(W * 0.80);
+      var innerW = cardW - 2 * pad;
+      var smallSize = Math.round(W * 0.019);
+      var nameSize = Math.round(W * 0.030);
+      var b = body(ctx, s, {
+        w: innerW, h: Math.round(H * 0.44), align: 'right',
+        quote: { max: W * 0.060, min: W * 0.030, lines: 4, weight: 700, lh: 1.34 },
+        news: {
+          headMax: Math.round(W * 0.056), headMin: Math.round(W * 0.028), headLines: 4,
+          detailMax: Math.round(W * 0.026), detailMin: Math.round(W * 0.018), detailLines: 4, ratio: .46
+        }
+      });
+      var kH = s.text.kicker ? Math.round(smallSize * 2.5) : 0;
+      var gap = Math.round(W * 0.038);
+      var creditH = Math.round(nameSize * 1.15 + smallSize * 1.5);
+      var cardH = pad + kH + b.height + gap + creditH + pad;
+      var cardX = Math.round((W - cardW) / 2);
+      var cardY = Math.round((H - cardH) / 2);
+      var x = cardX + cardW - pad;
+      var y = cardY + pad;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,.30)';
+      ctx.shadowBlur = Math.round(W * 0.035);
+      ctx.shadowOffsetY = Math.round(W * 0.012);
+      ctx.fillStyle = p.bg;
+      ctx.fillRect(cardX, cardY, cardW, cardH);
+      ctx.restore();
+
+      if (s.text.kicker) {
+        K.label(ctx, s.text.kicker, x, y + smallSize, { size: smallSize, weight: 500, color: p.accent, align: 'right' });
+        y += kH;
+      }
+      b.draw(x, y, p.ink, p.sub);
+      y += b.height + gap;
+      creditRow(ctx, s, p, {
+        right: x, left: cardX + pad, y: y + Math.round(nameSize * 0.9),
+        nameSize: nameSize, smallSize: smallSize, width: innerW, color: p.ink, sub: p.sub
+      });
+    }
+  });
+
+  /* 8 — عمودين: عمود صورة على اليمين، الكوت و الاسم على الشمال */
+  T.push({
+    id: 'mirror', name: 'عمودين', format: 'square', tone: 'light',
+    canva: 'https://www.canva.com/design/DAHe2FgT8f0/B2aFlbd7xg0Mg9vplpzN9A/edit',
+    draw: function (ctx, W, H, s, p) {
+      ctx.fillStyle = p.bg; ctx.fillRect(0, 0, W, H);
+      var m = M(W);
+      var pw = Math.round(W * 0.44);
+      var px = W - pw;
+      if (s.photo.img) K.drawPhoto(ctx, s.photo.img, { x: px, y: 0, w: pw, h: H }, s.photo, s.photo.treat);
+      else { ctx.fillStyle = 'rgba(0,0,0,.06)'; ctx.fillRect(px, 0, pw, H); }
+
+      var smallSize = Math.round(W * 0.019);
+      var nameSize = Math.round(W * 0.026);
+      var right = px - Math.round(W * 0.055);
+      var left = m;
+      var creditY = H - m;
+      var zoneBottom = creditY - Math.round(nameSize * 3);
+      var b = body(ctx, s, {
+        w: right - left, h: zoneBottom - m, align: 'right',
+        quote: { max: W * 0.062, min: W * 0.030, lines: 6, weight: 700, lh: 1.36 },
+        news: {
+          headMax: Math.round(W * 0.056), headMin: Math.round(W * 0.029), headLines: 5,
+          detailMax: Math.round(W * 0.027), detailMin: Math.round(W * 0.019), detailLines: 7, ratio: .46
+        }
+      });
+      var top = Math.round((zoneBottom - b.height) / 2);
+      if (s.text.kicker) {
+        K.label(ctx, s.text.kicker, right, top - Math.round(smallSize * 1.6), { size: smallSize, weight: 500, color: p.accent, align: 'right' });
+      }
+      b.draw(right, top, p.ink, p.sub);
+      if (s.text.name) {
+        K.label(ctx, s.text.name, right, creditY - Math.round(smallSize * 1.6), { size: nameSize, weight: 600, family: FAM.display, color: p.ink, align: 'right' });
+      }
+      if (s.text.handle) {
+        K.label(ctx, s.text.handle, right, creditY, { size: smallSize, weight: 400, color: p.sub, align: 'right' });
+      }
+    }
+  });
+
+  /* 9 — شريط سفلي: صورة فوق، شريط أسود تحت فيه الكوت و الاسم */
+  T.push({
+    id: 'foot', name: 'شريط سفلي', format: 'square', tone: 'dark',
+    canva: 'https://www.canva.com/design/DAHe2PbGwOI/y-nlXJMp8YcPwxbY0IHvig/edit',
+    draw: function (ctx, W, H, s, p) {
+      var m = M(W);
+      var ph = Math.round(H * (s.mode === 'news' ? 0.44 : 0.48));
+      if (s.photo.img) K.drawPhoto(ctx, s.photo.img, { x: 0, y: 0, w: W, h: ph }, s.photo, s.photo.treat);
+      else { ctx.fillStyle = '#1B1B1C'; ctx.fillRect(0, 0, W, ph); }
+      ctx.fillStyle = '#0C0C0D';
+      ctx.fillRect(0, ph, W, H - ph);
+
+      var smallSize = Math.round(W * 0.019);
+      var nameSize = Math.round(W * 0.028);
+      var bandH = H - ph;
+      var creditY = H - m;
+      var zoneTop = ph + Math.round(bandH * 0.16);
+      var zoneBottom = creditY - Math.round(nameSize * 2.1);
+      var kH = s.text.kicker ? Math.round(smallSize * 2.4) : 0;
+      var b = body(ctx, s, {
+        w: W - 2 * m, h: zoneBottom - zoneTop - kH, align: 'right',
+        quote: { max: W * 0.062, min: W * 0.030, lines: 4, weight: 700, lh: 1.34 },
+        news: {
+          headMax: Math.round(W * 0.058), headMin: Math.round(W * 0.028), headLines: 4,
+          detailMax: Math.round(W * 0.025), detailMin: Math.round(W * 0.018), detailLines: 4, ratio: .46
+        }
+      });
+      var top = zoneTop;
+      if (s.mode === 'news') top += Math.max(0, Math.round((zoneBottom - zoneTop - kH - b.height) / 2));
+      if (s.text.kicker) {
+        K.label(ctx, s.text.kicker, W - m, top + smallSize, { size: smallSize, weight: 500, color: p.accent, align: 'right' });
+        top += kH;
+      }
+      b.draw(W - m, top, '#FFFFFF', 'rgba(255,255,255,.74)');
+      creditRow(ctx, s, p, {
+        right: W - m, left: m, y: creditY - Math.round(smallSize * 1.2),
+        nameSize: nameSize, smallSize: smallSize, width: W - 2 * m,
+        color: '#FFFFFF', sub: 'rgba(255,255,255,.58)'
+      });
+    }
+  });
+
+  /* 10 — مجلة: عمود صورة رفيع على الشمال، كوت كبير على اليمين */
+  T.push({
+    id: 'editorial', name: 'مجلة', format: 'square', tone: 'light',
+    canva: 'https://www.canva.com/design/DAHe2NpIs4A/EXJuozjUpmCs1jfPiOr2pw/edit',
+    draw: function (ctx, W, H, s, p) {
+      ctx.fillStyle = p.bg; ctx.fillRect(0, 0, W, H);
+      var m = M(W);
+      var pw = Math.round(W * 0.30);
+      if (s.photo.img) K.drawPhoto(ctx, s.photo.img, { x: 0, y: 0, w: pw, h: H }, s.photo, s.photo.treat);
+      else { ctx.fillStyle = 'rgba(0,0,0,.06)'; ctx.fillRect(0, 0, pw, H); }
+
+      var smallSize = Math.round(W * 0.019);
+      var nameSize = Math.round(W * 0.028);
+      var left = pw + Math.round(W * 0.058);
+      var right = W - m;
+      var creditY = H - m;
+      var top = m;
+      if (s.text.kicker) {
+        K.label(ctx, s.text.kicker, right, top + smallSize, { size: smallSize, weight: 500, color: p.accent, align: 'right' });
+        top += Math.round(smallSize * 2.2);
+      }
+      K.rule(ctx, right - Math.round(W * 0.11), top + Math.round(W * 0.012), Math.round(W * 0.11), Math.max(2, Math.round(W * 0.003)), p.ink);
+      top += Math.round(W * 0.034);
+
+      var zoneBottom = creditY - Math.round(nameSize * 2.6);
+      var b = body(ctx, s, {
+        w: right - left, h: zoneBottom - top, align: 'right',
+        quote: { max: W * 0.082, min: W * 0.034, lines: 5, weight: 800, lh: 1.30 },
+        news: {
+          headMax: Math.round(W * 0.070), headMin: Math.round(W * 0.032), headLines: 5,
+          detailMax: Math.round(W * 0.030), detailMin: Math.round(W * 0.020), detailLines: 6, ratio: .46
+        }
+      });
+      b.draw(right, top, p.ink, p.sub);
+      if (s.text.name) {
+        K.label(ctx, s.text.name, right, creditY - Math.round(smallSize * 1.7), { size: nameSize, weight: 600, family: FAM.display, color: p.ink, align: 'right' });
+      }
+      if (s.text.handle) {
+        K.label(ctx, s.text.handle, right, creditY, { size: smallSize, weight: 400, color: p.sub, align: 'right' });
+      }
+    }
+  });
+
+  /* 11 — صورة تحت: الكوت فوق، الصورة شريط تحت */
+  T.push({
+    id: 'stack', name: 'صورة تحت', format: 'square', tone: 'light',
+    canva: 'https://www.canva.com/design/DAHe2SxTdnw/pWIZLWyaNbVLqsY4lWdhjg/edit',
+    draw: function (ctx, W, H, s, p) {
+      ctx.fillStyle = p.bg; ctx.fillRect(0, 0, W, H);
+      var m = M(W);
+      var ph = Math.round(H * (s.mode === 'news' ? 0.40 : 0.44));
+      var py = H - ph;
+      if (s.photo.img) K.drawPhoto(ctx, s.photo.img, { x: 0, y: py, w: W, h: ph }, s.photo, s.photo.treat);
+      else { ctx.fillStyle = 'rgba(0,0,0,.06)'; ctx.fillRect(0, py, W, ph); }
+
+      var smallSize = Math.round(W * 0.019);
+      var nameSize = Math.round(W * 0.028);
+      var creditY = py - Math.round(W * 0.042);
+      var top = m;
+      if (s.text.kicker) {
+        K.label(ctx, s.text.kicker, W - m, top + smallSize, { size: smallSize, weight: 500, color: p.accent, align: 'right' });
+        top += Math.round(smallSize * 2.2);
+      }
+      var zoneBottom = creditY - Math.round(nameSize * 2.0);
+      var b = body(ctx, s, {
+        w: W - 2 * m, h: zoneBottom - top, align: 'right',
+        quote: { max: W * 0.078, min: W * 0.032, lines: 4, weight: 700, lh: 1.32 },
+        news: {
+          headMax: Math.round(W * 0.066), headMin: Math.round(W * 0.030), headLines: 4,
+          detailMax: Math.round(W * 0.028), detailMin: Math.round(W * 0.019), detailLines: 4, ratio: .46
+        }
+      });
+      var by = top + Math.max(0, Math.round(((zoneBottom - top) - b.height) / 2));
+      b.draw(W - m, by, p.ink, p.sub);
+      creditRow(ctx, s, p, {
+        right: W - m, left: m, y: creditY,
+        nameSize: nameSize, smallSize: smallSize, width: W - 2 * m, color: p.ink, sub: p.sub
+      });
+    }
+  });
+
+  /* 12 — طولي: تايبوغرافي كبير، ١٠٨٠×١٣٥٠ */
+  T.push({
+    id: 'tall', name: 'طولي', tone: 'light', format: 'portrait',
+    canva: 'https://www.canva.com/design/DAHe2evOAv8/Z1wNizmUEv4eaV0Qah4LFg/edit',
+    draw: function (ctx, W, H, s, p) {
+      ctx.fillStyle = p.bg; ctx.fillRect(0, 0, W, H);
+      var m = Math.round(W * 0.095);
+      var smallSize = Math.round(W * 0.019);
+      var nameSize = Math.round(W * 0.032);
+      if (s.text.kicker) {
+        K.label(ctx, s.text.kicker, W - m, m + smallSize, { size: smallSize, weight: 500, color: p.accent, align: 'right' });
+      }
+      var creditY = H - m;
+      var ruleY = creditY - Math.round(nameSize * 3.1);
+      var zoneTop = m + Math.round(W * 0.075);
+      var zoneBottom = ruleY - Math.round(W * 0.045);
+      var b = body(ctx, s, {
+        w: W - 2 * m, h: zoneBottom - zoneTop, align: 'right',
+        quote: { max: W * 0.115, min: W * 0.044, lines: 6, weight: 800, lh: 1.26 },
+        news: {
+          headMax: Math.round(W * 0.092), headMin: Math.round(W * 0.038), headLines: 6,
+          detailMax: Math.round(W * 0.036), detailMin: Math.round(W * 0.022), detailLines: 7, ratio: .46
+        }
+      });
+      var by = zoneTop + Math.max(0, Math.round(((zoneBottom - zoneTop) - b.height) * 0.42));
+      b.draw(W - m, by, p.ink, p.sub);
+
+      K.rule(ctx, W - m - Math.round(W * 0.16), ruleY, Math.round(W * 0.16), Math.max(2, Math.round(W * 0.0035)), p.ink);
+      creditRow(ctx, s, p, {
+        right: W - m, left: m, y: creditY - Math.round(smallSize * 1.2),
+        nameSize: nameSize, smallSize: smallSize, width: W - 2 * m, color: p.ink, sub: p.sub
+      });
+    }
+  });
+
 
   return T;
 })();
