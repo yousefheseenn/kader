@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كادر — الأسماء و اللوجو</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0b0b0c;--line:#242428;--fg:#f2f0ec;--muted:#8c8c95;--accent:#e23e2c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:"Cairo",system-ui,sans-serif;padding:48px 20px 64px}
+  .wrap{max-width:980px;margin:0 auto}
+  header{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:18px}
+  header img{width:30px;height:30px}
+  h1{font-size:19px;font-weight:900;margin:0}
+  header span{color:var(--muted);font-size:12.5px}
+  .sub{color:var(--muted);font-size:13.5px;margin:16px 0 28px;line-height:1.7}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{border:1px solid var(--line);background:#101012;padding:18px;position:relative}
+  .card.on{border-color:var(--accent)}
+  .card img{width:76px;height:76px;display:block}
+  .nm{font-size:24px;font-weight:900;margin:16px 0 2px}
+  .lat{font-size:12px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase}
+  .why{font-size:12.5px;color:#b9b9c1;line-height:1.75;margin:12px 0 0}
+  .badge{position:absolute;top:14px;left:14px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;padding:3px 8px}
+  footer{margin-top:34px;border-top:1px solid var(--line);padding-top:16px;font-size:12.5px;color:var(--muted);line-height:1.8}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="assets/favicon.svg" alt="">
+    <div>
+      <h1>أسماء الأداة و اللوجو</h1>
+      <span>٣ اقتراحات — واحد مختار</span>
+    </div>
+  </header>
+  <p class="sub">كل اسم قصير، ينطق بالمصري، و ليه علامة واحدة بسيطة تشتغل على البروفايل و على البوست من غير ما تبان معقدة.</p>
+
+  <div class="grid">
+    <div class="card on" data-logo="kader">
+      <span class="badge">المختار</span>
+      <img src="assets/logos/kader.svg" alt="لوجو كادر">
+      <div class="nm">كادر</div>
+      <div class="lat">Kader</div>
+      <p class="why">«الكادر» هو الإطار اللي بتحط فيه الفنان — نفس الكلمة اللي بيقولها المصورين و المونتاج. اسم من كلمة واحدة، سهل ينطق و يتكتب، و العلامة (إطار + مربع) بتتقري حتى في حجم صغير. و مش بيحصر الأداة في الراب بس لو حبيت تبيع تصميم لصفحات تانية.</p>
+    </div>
+
+    <div class="card" data-logo="punch">
+      <img src="assets/logos/punch.svg" alt="لوجو بانش">
+      <div class="nm">بانش</div>
+      <div class="lat">Punch</div>
+      <p class="why">من «punchline» — أقرب كلمة في الراب. جرافيك و حاد و بيوصل فوراً، و العلامة نجمة اهتزاز. قوي كاسم براند لصفحة راب، بس أضيق لو الأداة هتخدم أنواع تانية.</p>
+    </div>
+
+    <div class="card" data-logo="laqta">
+      <img src="assets/logos/laqta.svg" alt="لوجو لقطة">
+      <div class="nm">لقطة</div>
+      <div class="lat">Laqta</div>
+      <p class="why">بسيطة و مفهومة لأي حد، و العلامة عدسة بخط ضوء. حلوة كاسم عام، بس فيه كذا صفحة و تطبيق بنفس الاسم، فمش هتبقى مميزة لوحدك.</p>
+    </div>
+  </div>
+
+  <footer>
+    كادر اتختار لأنه: كلمة واحدة بتنطق بسهولة، معناها «الإطار» و ده بالظبط اللي بتعمله الأداة، علامته تتنفذ في سطرين SVG، و لسه واسعة لو حبيت تفتح بيها شغل تصميم مش راب بس.
+  </footer>
+</div>
+</body>
+</html>
