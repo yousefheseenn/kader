@@ -32,7 +32,7 @@ window.KD_TEMPLATES = (function () {
     draw: function (ctx, W, H, s, p) {
       if (s.photo.img) K.drawPhoto(ctx, s.photo.img, { x: 0, y: 0, w: W, h: H }, s.photo, s.photo.treat);
       else { ctx.fillStyle = '#1B1B1C'; ctx.fillRect(0, 0, W, H); }
-      ctx.fillStyle = 'rgba(0,0,0,.48)';
+      ctx.fillStyle = 'rgba(0,0,0,.56)';
       ctx.fillRect(0, 0, W, H);
 
       var m = M(W);
@@ -148,9 +148,9 @@ window.KD_TEMPLATES = (function () {
       if (s.text.kicker) {
         K.label(ctx, s.text.kicker, m, m + smallSize, { size: smallSize, weight: 500, color: p.accent, align: 'left' });
       }
-      var q = fitH(ctx, s.text.quote, { maxW: W - 2 * m, maxLines: 4, max: W * 0.086, min: W * 0.034, weight: 700, lh: 1.34 },
+      var q = fitH(ctx, s.text.quote, { maxW: W - 2 * m, maxLines: 4, max: W * 0.090, min: W * 0.034, weight: 700, lh: 1.34 },
         zoneBottom - zoneTop);
-      var top = zoneTop + Math.max(0, Math.round((zoneBottom - zoneTop - q.height) * 0.45));
+      var top = zoneBottom - q.height;
       K.drawBlock(ctx, q, W - m, top, 'right', p.ink);
       credit(ctx, s, p, { right: W - m, left: m, y: creditY, nameSize: nameSize, smallSize: smallSize });
     }
