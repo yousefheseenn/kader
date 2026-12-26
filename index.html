@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>كادر — بوستات راب</title>
-<meta name="description" content="أداة تحوّل صورة الفنان و الكوت لبوست جاهز بمقاس ١٠٨٠. كل المعالجة على جهازك.">
+<meta name="description" content="أداة تحوّل صورة الفنان و الكوت أو الخبر لبوست جاهز بمقاس ١٠٨٠. كل المعالجة على جهازك.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -57,14 +57,35 @@
 
     <section class="sec">
       <div class="sec-head"><h2>النص</h2></div>
+
+      <div class="seg wide mode-seg" id="modeSeg" role="group" aria-label="نوع النص">
+        <button type="button" data-mode="quote" class="on">كوت</button>
+        <button type="button" data-mode="news">خبر</button>
+      </div>
+
       <label class="field">
-        <span>سطر صغير فوق الكوت</span>
-        <input type="text" id="kicker" maxlength="40" placeholder="اختياري">
+        <span>سطر صغير فوق النص</span>
+        <input type="text" id="kicker" maxlength="40" placeholder="اختياري — مثل «عاجل»">
       </label>
-      <label class="field">
-        <span>الكوت</span>
-        <textarea id="quote" rows="3" maxlength="220"></textarea>
-      </label>
+
+      <div data-mode-only="quote">
+        <label class="field">
+          <span>الكوت</span>
+          <textarea id="quote" rows="3" maxlength="220"></textarea>
+        </label>
+      </div>
+
+      <div data-mode-only="news" hidden>
+        <label class="field">
+          <span>عنوان الخبر</span>
+          <input type="text" id="headline" maxlength="110" placeholder="مثال: ويجز يعلن ألبوم جديد الشهر الجاي">
+        </label>
+        <label class="field">
+          <span>تفاصيل قصيرة</span>
+          <textarea id="details" rows="4" maxlength="260" placeholder="سطر أو اتنين عن الخبر"></textarea>
+        </label>
+      </div>
+
       <label class="field">
         <span>اسم الفنان</span>
         <input type="text" id="name" maxlength="34">
@@ -91,6 +112,7 @@
       <span id="sizeLabel">١٠٨٠ × ١٠٨٠</span>
       <span class="sep">·</span>
       <span id="tplLabel">غلاف</span>
+      <a class="canva-link" id="canvaBtn" href="#" target="_blank" rel="noopener" hidden>عدّل في كانفا ↗</a>
       <span class="grow"></span>
       <span class="muted">الصور مش بتطلع من جهازك</span>
     </div>

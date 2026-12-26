@@ -11,16 +11,28 @@
   };
 
   var DEFAULTS = {
-    format: 'square', template: 'cover', palette: 'paper',
-    text: { kicker: '', quote: 'مفيش حد بيوصل و هو قاعد مستني', name: 'اسم الفنان', handle: '@حسابك' }
+    format: 'square', template: 'cover', palette: 'paper', mode: 'quote',
+    text: {
+      kicker: '',
+      quote: 'مفيش حد بيوصل و هو قاعد مستني',
+      headline: 'عنوان الخبر هنا',
+      details: 'تفاصيل قصيرة عن الخبر',
+      name: 'اسم الفنان',
+      handle: '@حسابك'
+    }
   };
 
   var state = {
     format: DEFAULTS.format,
     template: DEFAULTS.template,
     palette: DEFAULTS.palette,
+    mode: DEFAULTS.mode,
     photo: { img: null, zoom: 1, px: 0.5, py: 0.5, treat: 'natural' },
-    text: { kicker: DEFAULTS.text.kicker, quote: DEFAULTS.text.quote, name: DEFAULTS.text.name, handle: DEFAULTS.text.handle }
+    text: {
+      kicker: DEFAULTS.text.kicker, quote: DEFAULTS.text.quote,
+      headline: DEFAULTS.text.headline, details: DEFAULTS.text.details,
+      name: DEFAULTS.text.name, handle: DEFAULTS.text.handle
+    }
   };
 
   var preview = $('#preview'), pctx = preview.getContext('2d');
@@ -44,7 +56,7 @@
     ctx.direction = 'rtl';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'alphabetic';
-    t.draw(ctx, W, H, { photo: state.photo, text: state.text }, p);
+    t.draw(ctx, W, H, { photo: state.photo, text: state.text, mode: state.mode }, p);
     ctx.restore();
   }
 
@@ -57,7 +69,8 @@
       if (preview.width !== d.w || preview.height !== d.h) { preview.width = d.w; preview.height = d.h; }
       paint(pctx, d.w, d.h);
       $('#sizeLabel').textContent = FORMATS[state.format].label;
-      $('#tplLabel').textContent = tpl().name;
+      $('#tplLabel').textContent = tpl().name + (state.mode === 'news' ? ' · خبر' : '');
+      updateCanva();
     });
   }
 
@@ -67,6 +80,9 @@
     var grid = $('#tplGrid');
     grid.innerHTML = '';
     TPL.forEach(function (t) {
+      var cell = document.createElement('div');
+      cell.className = 'tpl-cell';
+
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'tpl' + (t.id === state.template ? ' on' : '');
@@ -83,10 +99,35 @@
         $$('.tpl').forEach(function (x) { x.classList.toggle('on', x.dataset.id === t.id); });
         render(); save();
       });
-      grid.appendChild(b);
+      cell.appendChild(b);
+
+      if (t.canva) {
+        var a = document.createElement('a');
+        a.className = 'tpl-canva';
+        a.href = t.canva;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = 'كانفا ↗';
+        a.title = 'افتح تصميم «' + t.name + '» في كانفا';
+        a.addEventListener('click', function (e) { e.stopPropagation(); });
+        cell.appendChild(a);
+      }
+
+      grid.appendChild(cell);
     });
     $('#tplCount').textContent = TPL.length + ' قوالب';
     thumbs();
+  }
+
+  function updateCanva() {
+    var a = $('#canvaBtn'), t = tpl();
+    if (t.canva) {
+      a.href = t.canva;
+      a.hidden = false;
+    } else {
+      a.removeAttribute('href');
+      a.hidden = true;
+    }
   }
 
   function thumbs() {
@@ -99,11 +140,17 @@
         ctx.save();
         ctx.clearRect(0, 0, c.width, c.height);
         ctx.direction = 'rtl';
-        tpl().draw(ctx, c.width, c.height, { photo: state.photo, text: state.text }, p);
+        tpl().draw(ctx, c.width, c.height, { photo: state.photo, text: state.text, mode: state.mode }, p);
         ctx.restore();
       });
       state.template = prev;
     }, 40);
+  }
+
+  /* ---------------- mode: quote / news ---------------- */
+  function applyMode() {
+    $$('#modeSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === state.mode); });
+    $$('[data-mode-only]').forEach(function (el) { el.hidden = el.dataset.modeOnly !== state.mode; });
   }
 
   /* ---------------- palettes ---------------- */
@@ -236,12 +283,22 @@
     });
   });
 
+  $$('#modeSeg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.mode = b.dataset.mode;
+      applyMode();
+      render(); thumbs(); save();
+    });
+  });
+
   $('#zoom').addEventListener('input', function (e) { state.photo.zoom = e.target.value / 100; render(); });
   $('#posX').addEventListener('input', function (e) { state.photo.px = e.target.value / 100; render(); });
   $('#posY').addEventListener('input', function (e) { state.photo.py = e.target.value / 100; render(); });
 
-  [['kicker', 'kicker'], ['quote', 'quote'], ['name', 'name'], ['handle', 'handle']].forEach(function (pair) {
-    $('#' + pair[0]).addEventListener('input', function (e) {
+  [['kicker', 'kicker'], ['quote', 'quote'], ['headline', 'headline'], ['details', 'details'], ['name', 'name'], ['handle', 'handle']].forEach(function (pair) {
+    var el = $('#' + pair[0]);
+    if (!el) return;
+    el.addEventListener('input', function (e) {
       state.text[pair[1]] = e.target.value;
       render(); thumbs(); save();
     });
@@ -251,13 +308,19 @@
     state.format = DEFAULTS.format;
     state.template = DEFAULTS.template;
     state.palette = DEFAULTS.palette;
+    state.mode = DEFAULTS.mode;
     state.photo = { img: null, zoom: 1, px: 0.5, py: 0.5, treat: 'natural' };
-    state.text = { kicker: DEFAULTS.text.kicker, quote: DEFAULTS.text.quote, name: DEFAULTS.text.name, handle: DEFAULTS.text.handle };
+    state.text = {
+      kicker: DEFAULTS.text.kicker, quote: DEFAULTS.text.quote,
+      headline: DEFAULTS.text.headline, details: DEFAULTS.text.details,
+      name: DEFAULTS.text.name, handle: DEFAULTS.text.handle
+    };
     $('#fileInput').value = '';
     $('#zoom').value = 100; $('#posX').value = 50; $('#posY').value = 50;
     $$('#formatSeg button').forEach(function (x) { x.classList.toggle('on', x.dataset.format === state.format); });
     $$('.pal').forEach(function (x) { x.classList.toggle('on', x.dataset.id === state.palette); });
     $$('#treatSeg button').forEach(function (x) { x.classList.toggle('on', x.dataset.treat === state.photo.treat); });
+    applyMode();
     syncInputs();
     buildGrid(); render(); save();
     toast('اتصفّر');
@@ -266,7 +329,7 @@
   /* ---------------- download ---------------- */
   function fileName() {
     var d = dims();
-    return 'kader-' + state.template + '-' + d.w + 'x' + d.h + '.png';
+    return 'kader-' + (state.mode === 'news' ? 'news-' : '') + state.template + '-' + d.w + 'x' + d.h + '.png';
   }
   function download() {
     var d = dims();
@@ -294,12 +357,12 @@
   }
 
   /* ---------------- persistence ---------------- */
-  var KEY = 'kader.state.v3';
+  var KEY = 'kader.state.v4';
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify({
         format: state.format, template: state.template, palette: state.palette,
-        text: state.text, treat: state.photo.treat
+        mode: state.mode, text: state.text, treat: state.photo.treat
       }));
     } catch (e) {}
   }
@@ -311,18 +374,23 @@
       if (s.format && FORMATS[s.format]) state.format = s.format;
       if (s.template && TPL.some(function (t) { return t.id === s.template; })) state.template = s.template;
       if (s.palette && K.PALETTES.some(function (p) { return p.id === s.palette; })) state.palette = s.palette;
+      if (s.mode === 'news' || s.mode === 'quote') state.mode = s.mode;
       if (s.treat && K.TREATS.some(function (t) { return t.id === s.treat; })) state.photo.treat = s.treat;
       if (s.text) Object.keys(state.text).forEach(function (k) { if (typeof s.text[k] === 'string') state.text[k] = s.text[k]; });
     } catch (e) {}
   }
 
   function syncInputs() {
-    ['kicker', 'quote', 'name', 'handle'].forEach(function (k) { $('#' + k).value = state.text[k]; });
+    ['kicker', 'quote', 'headline', 'details', 'name', 'handle'].forEach(function (k) {
+      var el = $('#' + k);
+      if (el) el.value = state.text[k];
+    });
   }
 
   /* ---------------- boot ---------------- */
   load();
   syncInputs();
+  applyMode();
   buildGrid();
   buildPalettes();
   buildTreats();
@@ -346,9 +414,16 @@
     setImageURL: setImageURL,
     download: download,
     render: render,
+    mode: function (m) { state.mode = m; applyMode(); render(); thumbs(); },
+    format: function (f) {
+      if (!FORMATS[f]) return;
+      state.format = f;
+      $$('#formatSeg button').forEach(function (x) { x.classList.toggle('on', x.dataset.format === f); });
+      buildGrid(); render();
+    },
     template: function (id) { state.template = id; render(); },
     palette: function (id) { state.palette = id; render(); },
-    text: function (o) { Object.keys(o).forEach(function (k) { state.text[k] = o[k]; }); syncInputs(); render(); },
+    text: function (o) { Object.keys(o).forEach(function (k) { state.text[k] = o[k]; }); syncInputs(); render(); thumbs(); },
     full: function () {
       var d = dims();
       var c = document.createElement('canvas');

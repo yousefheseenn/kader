@@ -47,6 +47,16 @@ window.KD = (function () {
       var cur = '';
       for (var i = 0; i < words.length; i++) {
         var w = words[i];
+        /* a single word wider than the column gets broken, never spilled */
+        if (!cur && ctx.measureText(w).width > maxW) {
+          var piece = '';
+          for (var j = 0; j < w.length; j++) {
+            if (piece && ctx.measureText(piece + w.charAt(j)).width > maxW) { out.push(piece); piece = ''; }
+            piece += w.charAt(j);
+          }
+          cur = piece;
+          continue;
+        }
         var t = cur ? cur + ' ' + w : w;
         if (!cur || ctx.measureText(t).width <= maxW) { cur = t; continue; }
         if (NO_START.indexOf(w.charAt(0)) >= 0) { cur = t; continue; }
@@ -59,9 +69,9 @@ window.KD = (function () {
   }
 
   /* one size for every line: shrink until the quote fits width + line count */
-  function fit(ctx, text, o) {
+  function fitOnce(ctx, text, o, maxW) {
     var family = o.family || FAM.display, weight = o.weight || 700;
-    var maxLines = o.maxLines || 4, maxW = o.maxW;
+    var maxLines = o.maxLines || 4;
     var min = Math.max(12, o.min || Math.round(o.max * 0.42));
     var lhRatio = o.lh || 1.34;
     var size = Math.round(o.max), lines, widest, i;
@@ -78,8 +88,27 @@ window.KD = (function () {
     return {
       size: size, lines: lines, lh: lh, asc: mt.asc, desc: mt.desc,
       height: (lines.length - 1) * lh + mt.asc + mt.desc,
-      family: family, weight: weight
+      family: family, weight: weight, widest: widest
     };
+  }
+
+  /* a last line holding one short word looks unfinished: narrow the column
+     once or twice so the words spread over the lines instead */
+  function orphan(ctx, b) {
+    if (b.lines.length < 2) return false;
+    var last = b.lines[b.lines.length - 1];
+    if (last.indexOf(' ') >= 0) return false;
+    ctx.font = fontStr(b.size, b.weight, b.family);
+    return ctx.measureText(last).width < b.widest * 0.42;
+  }
+
+  function fit(ctx, text, o) {
+    var maxW = o.maxW, b = fitOnce(ctx, text, o, maxW), guard = 0;
+    while (orphan(ctx, b) && guard++ < 2) {
+      maxW = Math.round(maxW * 0.9);
+      b = fitOnce(ctx, text, o, maxW);
+    }
+    return b;
   }
 
   /* top = top edge of the text block */
