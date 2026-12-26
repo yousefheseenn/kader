@@ -96,6 +96,12 @@
       b.appendChild(sp);
       b.addEventListener('click', function () {
         state.template = t.id;
+        /* a template that only works in one ratio switches the canvas with it */
+        if (t.format && FORMATS[t.format] && state.format !== t.format) {
+          state.format = t.format;
+          $$('#formatSeg button').forEach(function (x) { x.classList.toggle('on', x.dataset.format === state.format); });
+          buildGrid();
+        }
         $$('.tpl').forEach(function (x) { x.classList.toggle('on', x.dataset.id === t.id); });
         render(); save();
       });
@@ -421,7 +427,16 @@
       $$('#formatSeg button').forEach(function (x) { x.classList.toggle('on', x.dataset.format === f); });
       buildGrid(); render();
     },
-    template: function (id) { state.template = id; render(); },
+    template: function (id) {
+      state.template = id;
+      var t = tpl();
+      if (t.format && FORMATS[t.format]) {
+        state.format = t.format;
+        $$('#formatSeg button').forEach(function (x) { x.classList.toggle('on', x.dataset.format === state.format); });
+        buildGrid();
+      }
+      render();
+    },
     palette: function (id) { state.palette = id; render(); },
     text: function (o) { Object.keys(o).forEach(function (k) { state.text[k] = o[k]; }); syncInputs(); render(); thumbs(); },
     full: function () {
